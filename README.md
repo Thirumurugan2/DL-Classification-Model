@@ -4,101 +4,178 @@
 To develop a neural network classification model for the given dataset.
 
 ## THEORY
-An automobile company has plans to enter new markets with their existing products. After intensive market research, they’ve decided that the behavior of the new market is similar to their existing market.
-
-In their existing market, the sales team has classified all customers into 4 segments (A, B, C, D ). Then, they performed segmented outreach and communication for a different segment of customers. This strategy has work exceptionally well for them. They plan to use the same strategy for the new markets.
-
-You are required to help the manager to predict the right group of the new customers.
+The Iris dataset consists of 150 samples from three species of iris flowers (Iris setosa, Iris versicolor, and Iris virginica). Each sample has four features: sepal length, sepal width, petal length, and petal width. The goal is to build a neural network model that can classify a given iris flower into one of these three species based on the provided features.
 
 ## Neural Network Model
-<img width="741" height="858" alt="Screenshot 2026-02-10 112103" src="https://github.com/user-attachments/assets/af667028-b791-44ff-a02a-efe19f6aab3a" />
+<img width="942" height="415" alt="image" src="https://github.com/user-attachments/assets/0b8527e4-0f70-4b51-b0a8-240a89a5a444" />
+
 
 ## DESIGN STEPS
-### Step 1: Load and Preprocess Data
-Load the dataset, remove irrelevant columns (ID), handle missing values, encode categorical features using Label Encoding, and encode the target class (Segmentation).
+### STEP 1: 
 
-### Step 2: Feature Scaling and Data Split
-Split the dataset into training and testing sets, then normalize the input features using StandardScaler for better neural network performance.
+Load the Iris dataset using a suitable library.
 
-### Step 3: Convert Data to PyTorch Tensors
-Convert the scaled training and testing data into PyTorch tensors and create DataLoader objects for batch-wise training and evaluation.
+### STEP 2: 
 
-### Step 4: Define the Neural Network Model
-Design a feedforward neural network with multiple fully connected layers and ReLU activation functions, ending with an output layer for multi-class classification.
+Preprocess the data by handling missing values and normalizing features.
 
-### Step 5: Train the Model
-Train the model using CrossEntropyLoss and Adam optimizer by performing forward propagation, loss calculation, backpropagation, and weight updates over multiple epochs.
+### STEP 3: 
 
-### Step 6: Evaluate and Predict
-Evaluate the trained model on test data using accuracy, confusion matrix, and classification report, and perform prediction on a sample input.
+Split the dataset into training and testing sets.
+
+### STEP 4: 
+
+Train a classification model using the training data.
+
+### STEP 5: 
+
+Evaluate the model on the test data and calculate accuracy.
+
+### STEP 6: 
+
+Display the test accuracy, confusion matrix, and classification report.
+
+
+
 
 ## PROGRAM
 
-### Name:THIRUMIURUGAN R
+### Name: THIRUMURUGAN R
 
-### Register Number:212223220118
+### Register Number: 212223220118
 
 ```python
-# Define Neural Network(Model1)
-class PeopleClassifier(nn.Module):
-    def __init__(self, input_size):
-        super(PeopleClassifier, self).__init__()
-        self.fc1=nn.Linear(input_size,32)
-        self.fc2=nn.Linear(32,16)
-        self.fc3=nn.Linear(16,8)
-        self.fc4=nn.Linear(8,4)
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import torch.nn.functional as F
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+from torch.utils.data import TensorDataset, DataLoader
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+iris = load_iris()
+X = iris.data
+y = iris.target
+
+df = pd.DataFrame(X, columns=iris.feature_names)
+df['target'] = y
+
+print("First 5 rows of dataset: \n", df.head())
+print("\nLast 5 rows of dataset:\n", df.tail())
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+X_train = torch.tensor(X_train, dtype=torch.float32)
+X_test = torch.tensor(X_test, dtype=torch.float32)
+y_train = torch.tensor(y_train, dtype=torch.long)
+y_test = torch.tensor(y_test, dtype=torch.long)
+
+train_dataset = TensorDataset(X_train, y_train)
+test_dataset = TensorDataset(X_test, y_test)
+
+train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
+test_loader = DataLoader(test_dataset, batch_size=16, shuffle=False)
+
+class IrisClassifier(nn.Module):
+    def __init__(self, input_size, h1, h2, output_size):
+        super(IrisClassifier, self).__init__()
+        self.fc1 = nn.Linear(input_size, h1)
+        self.fc2 = nn.Linear(h1, h2)
+        self.fc3 = nn.Linear(h2, output_size)
 
     def forward(self, x):
-      x=F.relu(self.fc1(x))
-      x=F.relu(self.fc2(x))
-      x=F.relu(self.fc3(x))
-      x=self.fc4(x)
-      return x
+        x = F.relu(self.fc1(x))
+        x = F.relu(self.fc2(x))
+        return self.fc3(x)
 
-# Initialize the Model, Loss Function, and Optimizer
-# Training Loop
 def train_model(model, train_loader, criterion, optimizer, epochs):
-  model.train()
-  for epoch in range(epochs):
-    for inputs, labels in train_loader:
-      optimizer.zero_grad()
-      outputs = model(inputs)
-      loss = criterion(outputs, labels)
-      loss.backward()
-      optimizer.step()
+    for epoch in range(epochs):
+        model.train()
+        for X_batch, y_batch in train_loader:
+            optimizer.zero_grad()
+            outputs = model(X_batch)
+            loss = criterion(outputs, y_batch)
+            loss.backward()
+            optimizer.step()
+        if (epoch + 1) % 10 == 0:
+            print(f'Epoch [{epoch + 1}/{epochs}], Loss: {loss.item():.4f}')
 
-    if (epoch + 1) % 10 == 0:
-        print(f'Epoch [{epoch+1}/{epochs}], Loss: {loss.item():.4f}')
+input_size = X_train.shape[1]
+output_size = len(iris.target_names)
+h1 = 10
+h2 = 11
 
-# Initialize model
-model = PeopleClassifier(input_size=X_train.shape[1])
+model = IrisClassifier(input_size=input_size, h1=h1, h2=h2, output_size=output_size)
 criterion = nn.CrossEntropyLoss()
-optimizer = optim.Adam(model.parameters(),lr=0.001)
-train_model(model,train_loader,criterion,optimizer,epochs=100)
+optimizer = optim.Adam(model.parameters(), lr=0.01)
+
+epochs = 100
+train_model(model, train_loader, criterion, optimizer, epochs)
+
+model.eval()
+predictions, actuals = [], []
+
+with torch.no_grad():
+    for X_batch, y_batch in test_loader:
+        outputs = model(X_batch)
+        _, predicted = torch.max(outputs, 1)
+        predictions.extend(predicted.numpy())
+        actuals.extend(y_batch.numpy())
+
+accuracy = accuracy_score(actuals, predictions)
+conf_matrix = confusion_matrix(actuals, predictions)
+class_report = classification_report(actuals, predictions, target_names=iris.target_names)
+
+
+print(f'Test Accuracy: {accuracy:.2f}%\n')
+print("Classification Report:\n", class_report)
+print("\nConfusion Matrix:\n", conf_matrix)
+plt.figure(figsize=(6, 5))
+sns.heatmap(conf_matrix, annot=True, cmap='Blues', xticklabels=iris.target_names, yticklabels=iris.target_names, fmt='g')
+plt.xlabel("Predicted Labels")
+plt.ylabel("True Labels")
+plt.title("Confusion Matrix")
+plt.show()
+sample_input = X_test[5].unsqueeze(0)
+with torch.no_grad():
+    output = model(sample_input)
+    predicted_class_index = torch.argmax(output[0]).item()
+    predicted_class_label = iris.target_names[predicted_class_index]
+
+print(f'Predicted class for sample input: {predicted_class_label}')
+print(f'Actual class for sample input: {iris.target_names[y_test[5].item()]}')
+
 ```
 
 ### Dataset Information
-<img width="1342" height="287" alt="image" src="https://github.com/user-attachments/assets/333d104b-9ce1-4be8-82a0-eefbe158b151" />
+
+<img width="457" height="445" alt="image" src="https://github.com/user-attachments/assets/af8d39b6-013b-4a5e-bb87-7a063f8123c4" />
 
 
 
 ### OUTPUT
 
 ## Confusion Matrix
-<img width="930" height="593" alt="image" src="https://github.com/user-attachments/assets/fd53a104-6c40-4f97-970a-26d6af14cf6e" />
-
-
+<img width="386" height="337" alt="image" src="https://github.com/user-attachments/assets/90a1b28c-ad36-4828-9a44-9ca23067fd9b" />
 
 ## Classification Report
-<img width="896" height="451" alt="Screenshot 2026-03-09 204120" src="https://github.com/user-attachments/assets/7f53c6ec-ea06-4add-928f-be8b3cf0f5b1" />
 
-
+<img width="355" height="137" alt="image" src="https://github.com/user-attachments/assets/ff0d9675-be4d-409d-b037-761a520d877f" />
 
 ### New Sample Data Prediction
-<img width="488" height="104" alt="Screenshot 2026-03-09 204131" src="https://github.com/user-attachments/assets/e021a421-92ad-4175-862e-3ead6c1041b9" />
-
+<img width="225" height="35" alt="image" src="https://github.com/user-attachments/assets/d69c821d-5b70-4ead-811c-aacc8af5a5ee" />
 
 
 
 ## RESULT
-Thus, the program was executed successfully.
+Thus, a neural network classification model was successfully developed and trained using PyTorch
